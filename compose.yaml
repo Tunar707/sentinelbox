@@ -1,0 +1,135 @@
+name: sentinelbox
+
+services:
+  dashboard:
+    build:
+      context: ./dashboard
+    image: sentinelbox-dashboard:final
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - frontend_net
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./api
+    image: sentinelbox-api:final
+    environment:
+      DB_HOST: database
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-sentinelbox}
+      DB_USER: ${APP_DB_USER:-sentinel_app}
+      DB_PASSWORD: ${APP_DB_PASSWORD:?Copy .env.example to .env and set APP_DB_PASSWORD}
+      INGESTION_API_KEY: ${INGESTION_API_KEY:?Copy .env.example to .env and set INGESTION_API_KEY}
+      BRUTE_FORCE_THRESHOLD: "5"
+      BRUTE_FORCE_WINDOW_MINUTES: "5"
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - frontend_net
+      - ingestion_net
+      - data_net
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  simulator:
+    build:
+      context: ./simulator
+    image: sentinelbox-simulator:final
+    environment:
+      API_URL: http://api:5000
+      INGESTION_API_KEY: ${INGESTION_API_KEY:?Copy .env.example to .env and set INGESTION_API_KEY}
+      SIM_INTERVAL_SECONDS: "60"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - ingestion_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  log-collector:
+    build:
+      context: ./log-collector
+    image: sentinelbox-log-collector:final
+    environment:
+      API_URL: http://api:5000
+      INGESTION_API_KEY: ${INGESTION_API_KEY:?Copy .env.example to .env and set INGESTION_API_KEY}
+      LOG_DIR: /logs
+      STATE_FILE: /tmp/collector-offsets.json
+      POLL_INTERVAL_SECONDS: "30"
+    volumes:
+      - ./sample-logs:/logs:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - ingestion_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sentinelbox}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-sentinel_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Copy .env.example to .env and set POSTGRES_ADMIN_PASSWORD}
+      APP_DB_USER: ${APP_DB_USER:-sentinel_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Copy .env.example to .env and set APP_DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init/01-create-app-role.sh:/docker-entrypoint-initdb.d/01-create-app-role.sh:ro
+    networks:
+      - data_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+networks:
+  frontend_net:
+    driver: bridge
+  ingestion_net:
+    driver: bridge
+  data_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_data:
+    name: sentinelbox_postgres_data

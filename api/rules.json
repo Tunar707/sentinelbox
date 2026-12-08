@@ -1,0 +1,140 @@
+{
+  "defaults": {
+    "dedupe_minutes": 10
+  },
+  "rules": [
+    {
+      "rule_id": "SB-R001",
+      "rule_name": "repeated_authentication_failures",
+      "title": "Repeated authentication failures",
+      "category": "Authentication",
+      "description": "Detects repeated failed login attempts originating from the same source IP within a rolling time window.",
+      "severity": "high",
+      "base_risk_score": 75,
+      "mitre_technique": "T1110.001",
+      "mitre_tactic": "Credential Access",
+      "mitre_name": "Brute Force: Password Guessing",
+      "enabled": true,
+      "dedupe_minutes": 10,
+      "parameters": {
+        "threshold": 5,
+        "window_minutes": 5
+      }
+    },
+    {
+      "rule_id": "SB-R002",
+      "rule_name": "possible_path_traversal",
+      "title": "Possible path traversal",
+      "category": "Web Application",
+      "description": "Identifies web requests containing directory traversal patterns, including backslash and multi-pass URL-encoded variants.",
+      "severity": "critical",
+      "base_risk_score": 90,
+      "mitre_technique": "T1190",
+      "mitre_tactic": "Initial Access",
+      "mitre_name": "Exploit Public-Facing Application",
+      "enabled": true,
+      "dedupe_minutes": 10,
+      "parameters": {
+        "max_decode_passes": 3
+      }
+    },
+    {
+      "rule_id": "SB-R003",
+      "rule_name": "privilege_change_burst",
+      "title": "Privilege-change burst",
+      "category": "Privilege Escalation",
+      "description": "Detects repeated privilege elevation or role modification events from the same source within a short window.",
+      "severity": "high",
+      "base_risk_score": 80,
+      "mitre_technique": "T1548.003",
+      "mitre_tactic": "Privilege Escalation",
+      "mitre_name": "Abuse Elevation Control Mechanism: Sudo and Sudo Caching",
+      "enabled": true,
+      "dedupe_minutes": 10,
+      "parameters": {
+        "threshold": 3,
+        "window_minutes": 10
+      }
+    },
+    {
+      "rule_id": "SB-R004",
+      "rule_name": "web_recon_directory_scanning",
+      "title": "Web recon & directory scanning",
+      "category": "Web Reconnaissance",
+      "description": "Detects behavioral web reconnaissance: repeated HTTP 403/404 responses across distinct paths or probing of sensitive endpoints.",
+      "severity": "medium",
+      "base_risk_score": 65,
+      "mitre_technique": "T1595.003",
+      "mitre_tactic": "Reconnaissance",
+      "mitre_name": "Active Scanning: Wordlist Scanning",
+      "enabled": true,
+      "dedupe_minutes": 10,
+      "parameters": {
+        "distinct_paths_threshold": 10,
+        "window_minutes": 2,
+        "error_status_codes": [403, 404],
+        "sensitive_endpoints": [
+          "/.env",
+          "/.git",
+          "/wp-login.php",
+          "/admin/config"
+        ]
+      }
+    },
+    {
+      "rule_id": "SB-R005",
+      "rule_name": "successful_login_after_brute_force",
+      "title": "Successful login after brute force",
+      "category": "Multi-Stage Correlation",
+      "description": "Correlates a successful authentication following repeated failed login attempts from the same source IP.",
+      "severity": "critical",
+      "base_risk_score": 92,
+      "mitre_technique": "T1078",
+      "mitre_tactic": "Initial Access",
+      "mitre_name": "Valid Accounts",
+      "enabled": true,
+      "dedupe_minutes": 10,
+      "parameters": {
+        "prior_failure_threshold": 5,
+        "window_minutes": 15
+      }
+    },
+    {
+      "rule_id": "SB-R006",
+      "rule_name": "password_spraying",
+      "title": "Password spraying",
+      "category": "Authentication",
+      "description": "Detects a single source IP failing authentication across multiple distinct usernames within a short window.",
+      "severity": "high",
+      "base_risk_score": 82,
+      "mitre_technique": "T1110.003",
+      "mitre_tactic": "Credential Access",
+      "mitre_name": "Brute Force: Password Spraying",
+      "enabled": true,
+      "dedupe_minutes": 10,
+      "parameters": {
+        "distinct_users_threshold": 4,
+        "window_minutes": 10
+      }
+    },
+    {
+      "rule_id": "SB-R007",
+      "rule_name": "post_compromise_privilege_escalation",
+      "title": "Post-compromise privilege escalation",
+      "category": "Multi-Stage Correlation",
+      "description": "Detects a privilege change occurring shortly after a successful login that was preceded by brute-force/spraying activity for the same IP or username.",
+      "severity": "critical",
+      "base_risk_score": 98,
+      "mitre_technique": "T1548",
+      "mitre_tactic": "Privilege Escalation",
+      "mitre_name": "Abuse Elevation Control Mechanism",
+      "enabled": true,
+      "dedupe_minutes": 10,
+      "parameters": {
+        "post_login_window_minutes": 20,
+        "prior_failure_window_minutes": 15,
+        "prior_failure_threshold": 5
+      }
+    }
+  ]
+}

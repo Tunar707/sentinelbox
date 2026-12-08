@@ -1,0 +1,31 @@
+flowchart TB
+  Browser["Host Browser / Analyst<br/>127.0.0.1:8080"]
+  SampleLogs[("./sample-logs<br/>Bind mount (:ro)<br/>auth.log · nginx-access.log")]
+  Volume[("sentinelbox_postgres_data<br/>Named Docker Volume")]
+
+  subgraph Frontend["frontend_net (bridge)"]
+    Dashboard["dashboard<br/>Nginx 1.27 + SOC Console UI<br/>(custom Dockerfile)"]
+  end
+
+  subgraph Ingestion["ingestion_net (bridge)"]
+    Simulator["simulator<br/>Baseline Telemetry Generator<br/>(custom Dockerfile · non-root · ro)"]
+    Collector["log-collector<br/>SSH &amp; Nginx Log Parser<br/>(custom Dockerfile · non-root · ro)"]
+  end
+
+  API["api<br/>Flask + SQLAlchemy + 7 MITRE Rules (rules.json)<br/>X-API-Key Auth · Bridges all 3 networks<br/>(custom Dockerfile · non-root · ro)"]
+
+  subgraph Data["data_net (internal bridge — no internet)"]
+    Database[("database<br/>PostgreSQL 16 Alpine<br/>Role: sentinel_app")]
+  end
+
+  Browser -->|"HTTP :8080"| Dashboard
+  Dashboard <-->|"GET / PATCH / POST<br/>over frontend_net"| API
+  SampleLogs -.->|"/logs:ro"| Collector
+  Simulator -->|"POST /api/events<br/>X-API-Key · ingestion_net"| API
+  Collector -->|"POST /api/events<br/>X-API-Key · ingestion_net"| API
+  API <-->|"SQL TCP/5432<br/>over data_net"| Database
+  Database --- Volume
+
+  Dashboard -. "BLOCKED TCP/5432" .x Database
+  Simulator -. "BLOCKED TCP/5432" .x Database
+  Collector -. "BLOCKED TCP/5432" .x Database

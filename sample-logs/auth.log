@@ -1,0 +1,16 @@
+# SentinelBox sample Linux SSH & sudo auth.log (RFC 5737 documentation IPs + 127.0.0.1 for local sudo)
+Dec  8 01:08:12 sentinel-lab sshd[4101]: Accepted publickey for analyst from 192.0.2.12 port 50120 ssh2
+Dec  8 01:10:02 sentinel-lab sshd[4201]: Failed password for deploy from 198.51.100.45 port 54101 ssh2
+Dec  8 01:10:07 sentinel-lab sshd[4202]: Failed password for deploy from 198.51.100.45 port 54102 ssh2
+Dec  8 01:10:12 sentinel-lab sshd[4203]: Failed password for deploy from 198.51.100.45 port 54103 ssh2
+Dec  8 01:10:17 sentinel-lab sshd[4204]: Failed password for deploy from 198.51.100.45 port 54104 ssh2
+Dec  8 01:10:22 sentinel-lab sshd[4205]: Failed password for deploy from 198.51.100.45 port 54105 ssh2
+Dec  8 01:10:41 sentinel-lab sshd[4206]: Accepted password for deploy from 198.51.100.45 port 54106 ssh2
+Dec  8 01:12:05 sentinel-lab sudo:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/sh
+Dec  8 01:12:30 sentinel-lab sudo:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+Dec  8 01:12:55 sentinel-lab sudo:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/sbin/usermod -aG sudo deploy
+Dec  8 01:15:01 sentinel-lab sshd[4301]: Failed password for invalid user alice from 198.51.100.78 port 49210 ssh2
+Dec  8 01:15:11 sentinel-lab sshd[4302]: Failed password for invalid user bob from 198.51.100.78 port 49211 ssh2
+Dec  8 01:15:21 sentinel-lab sshd[4303]: Failed password for invalid user carol from 198.51.100.78 port 49212 ssh2
+Dec  8 01:15:31 sentinel-lab sshd[4304]: Failed password for invalid user dave from 198.51.100.78 port 49213 ssh2
+2026-12-08T01:16:05Z sentinel-lab sshd[4320]: Accepted publickey for auditor from 192.0.2.19 port 51204 ssh2
